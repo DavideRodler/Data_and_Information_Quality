@@ -1,67 +1,133 @@
-# Data Quality & Cleaning Pipeline 
+# Data Quality & Cleaning Pipeline
 
-This repository contains the complete Data Quality and Cleaning pipeline applied to the official registry of public establishments (bars, restaurants, cafes) in the Municipality of Milan.
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)](https://jupyter.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-This project was developed for the Data and Information Quality (DIQ) course, focusing on transforming "dirty" administrative data into a high-quality dataset ready for reliable statistical analysis.
+A complete data quality and cleaning pipeline applied to the official registry of **public establishments** (bars, restaurants, cafes) in the **Municipality of Milan**.
 
-👥 Authors
+Developed for the **Data and Information Quality (DIQ)** course at **Politecnico di Milano** — transforming "dirty" administrative data into a high-quality dataset ready for reliable statistical analysis.
 
-Eric Piotti
+---
 
-Davide Rodler
+## Table of Contents
 
-Academic Year: 2025-2026
+- [Authors](#authors)
+- [Dataset](#dataset)
+- [Pipeline Overview](#pipeline-overview)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Key Results](#key-results)
+- [Getting Started](#getting-started)
 
-## 🛠️ Tech Stack & Libraries
+---
 
-The pipeline was implemented in Python using a specialized stack for data manipulation, profiling, and machine learning:
+## Authors
 
-Pandas & NumPy: For core data manipulation, cleaning, and normalization.
+| Name | GitHub |
+|------|--------|
+| **Eric Piotti** | [@ericpiotti](https://github.com/ericpiotti) |
+| **Davide Rodler** | [@daviderodler](https://github.com/daviderodler) |
 
-Scikit-Learn: Specifically used for the KNNImputer to handle missing numerical values.
+> Politecnico di Milano — Academic Year: 2025–2026
 
-ydata-profiling (formerly Pandas Profiling): For generating comprehensive automated reports during the initial assessment and final validation phases.
+---
 
-Regex (re): For pattern matching and string extraction (e.g., house numbers).
+## Dataset
 
-Levenshtein / FuzzyWuzzy: For calculating string similarity during the deduplication phase.
+| Property | Value |
+|----------|-------|
+| **Source** | [Milan Open Data Portal](https://dati.comune.milano.it/) |
+| **Domain** | Public establishments (bars, restaurants, cafes) |
+| **Records** | 6,904 |
+| **Initial Issues** | Encoding errors, ~49% missing business names, address/zone inconsistencies |
 
-## 📝 Project Overview
-The objective was to address inherent noise and missingness in real-world open data, targeting two primary dimensions: Completeness and Consistency.
+---
 
-The Dataset
+## Pipeline Overview
 
-Source: Milan Open Data Portal
+The pipeline targets two primary quality dimensions: **Completeness** and **Consistency**.
 
-Initial Status: 6,904 records with significant encoding errors, ~49% missing values in business names, and inconsistencies between street addresses and administrative zones.
+### 1. Profiling & Assessment
+- Automated profiling with `ydata-profiling` to identify corrupted headers (encoding issues like `þÿ`) and map missing value distributions.
 
-## 🔍 Pipeline Implementation
-1. Profiling & Assessment
+### 2. Normalization & Standardization
+- **Text Cleaning** — lowercase conversion, whitespace trimming
+- **Encoding Fixes** — character corruption repair across categorical columns
+- **Category Wrangling** — grouped complex business descriptions into macro-categories (e.g., "Bar", "Restaurant")
 
-Used ydata-profiling to identify corrupted headers (encoding issues like þÿ) and map the distribution of missing values across the dataset.
+### 3. Error Detection & Correction
+- **Regex Extraction** — recovered missing house numbers from street name strings
+- **KNN Imputation** — estimated missing "Surface Area" values using geographic location and business type as features (`scikit-learn`)
+- **Functional Dependencies** — verified zip code / street number → administrative zone mappings
 
-## 2. Normalization & Standardization
+### 4. Data Deduplication
+- **Sorted Neighborhood Method (SNM)** — windowed comparison to optimize duplicate detection
+- **String Similarity Scoring** — flagged potential duplicates (e.g., "Pizzeria Da Mario" vs. "Pizz. Da Mario")
+- **Record Fusion** — merged duplicates by prioritizing the record with highest completeness score
 
-Text Cleaning: Converted all strings to lowercase and removed leading/trailing whitespaces.
+---
 
-Encoding Fixes: Repaired character corruption across categorical columns.
+## Project Structure
 
-Category Wrangling: Grouped complex business descriptions into macro-categories (e.g., "Bar", "Restaurant") for better analysis.
+```
+├── 1_Data_Profiling_Quality_Assessment.ipynb    # Initial profiling & quality assessment
+├── 2a_Data_Transformation_Standardization.ipynb # Text cleaning & normalization
+├── 2b_Error_Detection_Correction.ipynb          # Imputation & functional dependency checks
+├── 2c_Data_Deduplication.ipynb                  # Duplicate detection & record fusion
+├── 3_Final_Data_Profiling.ipynb                 # Post-cleaning validation profiling
+├── Report.ipynb                                 # Summary report
+├── MILANO_cleaned.csv                           # Final cleaned dataset
+├── Dataset/
+│   └── Comune-di-Milano-Pubblici-esercizi.csv   # Original raw dataset
+└── notebooks/                                   # Exploratory & development notebooks
+```
 
-## 3. Error Detection & Correction
+---
 
-Logical Imputation: Extracted missing house numbers directly from street name strings using Regex.
+## Tech Stack
 
-KNN Imputation: Leveraged scikit-learn to estimate missing "Surface Area" values. The model identified the most similar establishments based on their geographic location and business type to fill the gaps.
+| Library | Purpose |
+|---------|---------|
+| `pandas` / `numpy` | Core data manipulation & cleaning |
+| `scikit-learn` | KNN imputation for missing numerical values |
+| `ydata-profiling` | Automated data profiling reports |
+| `regex` (`re`) | Pattern matching & string extraction |
+| `fuzzywuzzy` / `Levenshtein` | String similarity for deduplication |
 
-Functional Dependencies: Verified that Zip Codes and Street Numbers correctly corresponded to the assigned administrative Zones.
+---
 
-## 4. Data Deduplication
+## Key Results
 
-To identify non-exact duplicates (e.g., "Pizzeria Da Mario" vs. "Pizz. Da Mario"):
+| Metric | Before | After |
+|--------|--------|-------|
+| Missing business names | ~49% | Reduced via imputation |
+| Encoding errors | Widespread | Fully resolved |
+| Duplicate records | Present | Detected & merged |
+| Address–zone consistency | Inconsistent | Validated via functional dependencies |
 
-Sorted Neighborhood Method (SNM): Used to optimize the comparison process by looking only at records within a specific "window."
+---
 
-Similarity Scoring: Applied string distance algorithms to flag potential duplicates.
+## Getting Started
 
-Fusion: Merged records by prioritizing the one with the highest completeness score.
+### Prerequisites
+
+```bash
+pip install pandas numpy scikit-learn ydata-profiling fuzzywuzzy python-Levenshtein
+```
+
+### Usage
+
+Run the notebooks **in order**:
+
+1. `1_Data_Profiling_Quality_Assessment.ipynb` — assess raw data quality
+2. `2a_Data_Transformation_Standardization.ipynb` — normalize and standardize
+3. `2b_Error_Detection_Correction.ipynb` — detect and correct errors
+4. `2c_Data_Deduplication.ipynb` — remove duplicates
+5. `3_Final_Data_Profiling.ipynb` — validate final data quality
+
+---
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
